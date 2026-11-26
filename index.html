@@ -218,7 +218,11 @@ textarea { min-height: 110px; resize: vertical; }
       <h2 id="wsH">Today's worksheet</h2>
       <span class="status" id="wsProgress"></span>
     </div>
-    <div id="wsEmpty" class="hint">Load your worksheet book under “Add or remove students and assignments” below, and the next worksheet will be ready to assign each day.</div>
+    <div id="wsEmpty" style="display:grid;gap:12px;justify-items:start">
+      <p class="hint">Your Algebra 1 and Pre-Algebra worksheet books aren't loaded yet.</p>
+      <button type="button" class="btn primary" id="loadBooks">Load my worksheet books</button>
+      <p class="hint" id="loadBooksMsg" role="status"></p>
+    </div>
     <form id="wsForm" class="row" hidden>
       <div class="field"><label class="label" for="wsBook">Book</label><select id="wsBook"></select></div>
       <div class="field" style="flex:3 1 220px"><label class="label" for="wsPick">Worksheet</label><select id="wsPick"></select></div>
@@ -644,6 +648,21 @@ const DEFAULT_BOOKS = {"algebra-1": {"name": "Algebra 1", "items": ["U1-01 Simpl
     firebase.auth().signOut();
     $("authMsg").textContent = "That account doesn't have access to this tracker. Sign in with your school account.";
   }
+
+  $("loadBooks").onclick = async () => {
+    const msg = $("loadBooksMsg");
+    if (!db) { msg.textContent = "You're not connected yet. Sign in first."; return; }
+    msg.textContent = "Loading…";
+    try {
+      for (const [id, b] of Object.entries(DEFAULT_BOOKS)) await db.doc("books/" + id).set(b);
+      msg.textContent = ""; toast("Worksheet books loaded");
+    } catch (e) {
+      console.error(e);
+      msg.textContent = /permission/i.test(String(e.code || e.message))
+        ? "Firebase blocked saving. In Firebase, open Realtime Database → Rules and make sure the \".write\" line has your school email, then click Publish."
+        : "That didn't save (" + (e.code || e.message || "unknown error") + "). Check your connection and try again.";
+    }
+  };
 
   // ---------- load ----------
   try { const p = localStorage.getItem("period"); if (p) S.period = p; } catch {}
