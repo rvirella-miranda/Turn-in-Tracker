@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Turn-In Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Lora:ital,wght@0,600;1,500&family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: Mrs. Miranda's notebook. Graph-paper page, centered title, taped paper cards with hard offset shadows. */
+:root {
+  color-scheme: light; box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #F2F0F6; --grid: rgba(118,110,150,.10); --grid2: rgba(118,110,150,.05);
+  --surface: #FFFCF8; --ink: #3D3648; --muted: #766C80; --line: #DDD3DB; --ol: #5B5168; --sh: #CFC2DD;
+  --sage: #B4C29C; --sage-ink: #6E7C58; --accent: #3D3648; --accent-soft: #E6DCF0;
+  --miss: #A8505E; --miss-soft: #F3DCE4; --in: #56653F; --in-soft: #DCE8D6; --ex: #766C80; --ex-soft: #ECE8F0;
+  --today: #776330; --today-soft: #F4E8C6;
+  --tape1: rgba(215,182,106,.8); --tape2: rgba(201,140,149,.75); --tape3: rgba(167,146,192,.8); --tape4: rgba(147,168,127,.8); --tape5: rgba(110,165,205,.7);
+  --chip1: #E6DCF0; --chip1-ink: #6B5578; --chip2: #D9EADF; --chip2-ink: #4F6B4A; --chip3: #F4E8C6; --chip3-ink: #776330;
+  --chip4: #F3DCE4; --chip4-ink: #8A5560; --chip5: #DCE7F2; --chip5-ink: #44678A;
+  --f-display: "Luckiest Guy", "Poppins", system-ui, sans-serif;
+  --f-serif: "Lora", Georgia, serif;
+  --f-body: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #221E28; --grid: rgba(170,180,210,.09); --grid2: rgba(170,180,210,.04);
+  --surface: #2C2834; --ink: #EEE7F3; --muted: #B6ACC0; --line: #463F51; --ol: #8D82A0; --sh: #15121A;
+  --sage: #C9D5B3; --sage-ink: #5C6948; --accent: #EEE7F3; --accent-soft: #3A3244;
+  --miss: #E89CA8; --miss-soft: #443236; --in: #BCCAA0; --in-soft: #343A2A; --ex: #B6ACC0; --ex-soft: #332E3B;
+  --today: #EEE0B2; --today-soft: #423C26;
+  --chip1: #3A3244; --chip1-ink: #DCCDE8; --chip2: #283E34; --chip2-ink: #C8E2D0; --chip3: #423C26; --chip3-ink: #EEE0B2;
+  --chip4: #443236; --chip4-ink: #EDD0D3; --chip5: #2A3847; --chip5-ink: #CCDCEC; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #221E28; --grid: rgba(170,180,210,.09); --grid2: rgba(170,180,210,.04);
+  --surface: #2C2834; --ink: #EEE7F3; --muted: #B6ACC0; --line: #463F51; --ol: #8D82A0; --sh: #15121A;
+  --sage: #C9D5B3; --sage-ink: #5C6948; --accent: #EEE7F3; --accent-soft: #3A3244;
+  --miss: #E89CA8; --miss-soft: #443236; --in: #BCCAA0; --in-soft: #343A2A; --ex: #B6ACC0; --ex-soft: #332E3B;
+  --today: #EEE0B2; --today-soft: #423C26;
+  --chip1: #3A3244; --chip1-ink: #DCCDE8; --chip2: #283E34; --chip2-ink: #C8E2D0; --chip3: #423C26; --chip3-ink: #EEE0B2;
+  --chip4: #443236; --chip4-ink: #EDD0D3; --chip5: #2A3847; --chip5-ink: #CCDCEC; color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background-color: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(var(--grid2) 1px, transparent 1px), linear-gradient(90deg, var(--grid2) 1px, transparent 1px);
+  background-size: 112px 112px, 112px 112px, 28px 28px, 28px 28px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 26px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #6E9FC8; outline-offset: 2px; }
+
+/* outlined sage display lettering */
+h1, h2 { font-family: var(--f-display); font-weight: 400; letter-spacing: .02em; text-wrap: balance; margin: 0;
+  color: var(--sage); -webkit-text-stroke: var(--hsw, 1.6px) var(--sage-ink); paint-order: stroke fill;
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--sage-ink) 25%, transparent); padding-top: .12em; line-height: 1.05; }
+h1 { font-size: clamp(36px, 8vw, 64px); --hsw: 3px; }
+h2 { font-size: 1.5rem; }
+form h2, .setup h2 { font-size: 1.2rem; --hsw: 1.2px; }
+
+.top { display: grid; justify-items: center; text-align: center; gap: 6px; }
+.kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--sage-ink); }
+.sub { margin: 6px 0 0; font-family: var(--f-serif); font-style: italic; font-weight: 500; font-size: 1.2rem; color: var(--ink); opacity: .86; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.top .controls { margin-top: 12px; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.chip { border: 2px solid color-mix(in srgb, var(--c-ink) 45%, transparent); background: var(--c-bg); color: var(--c-ink);
+  border-radius: 12px; padding: 7px 18px; font-weight: 600; --c-bg: var(--chip1); --c-ink: var(--chip1-ink); }
+.chip:nth-child(5n+2) { --c-bg: var(--chip2); --c-ink: var(--chip2-ink); }
+.chip:nth-child(5n+3) { --c-bg: var(--chip3); --c-ink: var(--chip3-ink); }
+.chip:nth-child(5n+4) { --c-bg: var(--chip4); --c-ink: var(--chip4-ink); }
+.chip:nth-child(5n+5) { --c-bg: var(--chip5); --c-ink: var(--chip5-ink); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.stepper { display: inline-flex; align-items: center; border: 2px solid var(--ol); border-radius: 999px; background: var(--surface); overflow: hidden; box-shadow: 3px 3px 0 var(--sh); }
+.stepper button { border: 0; background: none; width: 38px; height: 36px; font-size: 1.15rem; font-weight: 600; }
+.stepper button:hover { background: var(--accent-soft); }
+.stepper output { min-width: 30px; text-align: center; font-family: var(--f-serif); font-weight: 600; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+
+.banner { background: var(--today-soft); border: 2px dashed var(--ol); border-radius: 14px; padding: 10px 16px;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+
+/* taped paper cards */
+.panel { position: relative; background: var(--surface); border: 2px solid var(--ol); border-radius: 16px; padding: 26px 20px 20px;
+  display: grid; gap: 14px; min-width: 0; box-shadow: 6px 6px 0 var(--sh); }
+.panel::before { content: ""; position: absolute; top: -11px; left: 50%; width: 96px; height: 22px; margin-left: -48px; transform: rotate(-2deg);
+  background: repeating-linear-gradient(90deg, var(--tape, var(--tape5)) 0 8px, color-mix(in srgb, var(--tape, var(--tape5)) 50%, #fff) 8px 16px); }
+#wsPanel { --tape: var(--tape1); transform: rotate(-.3deg); }
+#hallPanel { --tape: var(--tape2); }
+#gridPanel { --tape: var(--tape5); }
+#setupPanel { --tape: var(--tape3); }
+.panel-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; justify-content: space-between; }
+.btn { border: 2px solid var(--ol); background: var(--surface); border-radius: 999px; padding: 8px 18px; font-weight: 600; box-shadow: 0 3px 0 var(--sh); }
+.btn:hover { transform: translateY(-1px); }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--bg); box-shadow: 0 4px 0 color-mix(in srgb, var(--ink) 40%, transparent); }
+
+/* study hall list as sticky notes */
+.hall { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.hall li { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: baseline;
+  padding: 16px 14px 12px; border-radius: 12px; border: 2px solid var(--ol); background: var(--n-bg, var(--chip4));
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--n-bg, var(--chip4)) 70%, var(--ol) 30%); }
+.hall li:nth-child(odd) { transform: rotate(-1deg); }
+.hall li:nth-child(even) { transform: rotate(.8deg); }
+.hall li:nth-child(4n+2) { --n-bg: var(--chip3); }
+.hall li:nth-child(4n+3) { --n-bg: var(--chip1); }
+.hall li:nth-child(4n+4) { --n-bg: var(--chip5); }
+.count { grid-row: span 2; font-family: var(--f-serif); font-weight: 600; font-size: 2.2rem; color: var(--miss);
+  font-variant-numeric: tabular-nums; min-width: 1.4ch; text-align: center; line-height: 1; }
+.who { font-weight: 700; }
+.who small { color: var(--muted); font-weight: 500; margin-left: 6px; }
+.what { color: var(--muted); font-size: 0.85rem; min-width: 0; }
+.status { color: var(--muted); font-family: var(--f-serif); font-style: italic; font-size: 1rem; margin: 0; }
+.empty { color: var(--muted); padding: 8px 0; }
+.allclear { background: var(--in-soft); color: var(--in); padding: 12px 16px; border-radius: 12px; border: 2px solid var(--ol); font-family: var(--f-body); font-style: normal; font-weight: 600; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1.5px solid var(--ol); }
+.hint { color: var(--muted); font-size: 0.88rem; margin: 0; }
+
+/* turn-in grid on graph paper */
+.gridbox { overflow-x: auto; border: 2px solid var(--ol); border-radius: 12px; background: var(--surface); }
+table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+th, td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0; text-align: center; }
+thead th { position: sticky; top: 0; background: var(--surface); font-weight: 600; font-size: 0.78rem; vertical-align: bottom; padding: 10px 6px; border-bottom: 2px solid var(--ol); }
+th.name, td.name { position: sticky; left: 0; background: var(--surface); text-align: left; padding: 6px 12px; z-index: 1;
+  border-right: 2px solid var(--ol); min-width: 150px; max-width: 200px; }
+thead th.name { z-index: 2; }
+td.name .p { color: var(--muted); font-size: 0.78rem; }
+td.miss-n { font-family: var(--f-serif); font-weight: 600; font-size: 1.05rem; font-variant-numeric: tabular-nums; padding: 0 12px; color: var(--muted); }
+td.miss-n.hot { color: var(--miss); }
+.ahead { display: grid; gap: 3px; min-width: 80px; max-width: 120px; }
+.ahead .t { white-space: normal; line-height: 1.25; }
+.ahead .d { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.tag { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 6px; padding: 1px 6px; justify-self: center; }
+.tag.online { background: var(--chip5); color: var(--chip5-ink); }
+.tag.paper { background: var(--chip3); color: var(--chip3-ink); }
+th.istoday .d { color: var(--today); font-weight: 700; }
+.cell { width: 100%; min-width: 66px; height: 42px; border: 0; background: none; font-weight: 700; font-size: 0.9rem; }
+.cell.in { background: var(--in-soft); color: var(--in); }
+.cell.ex { background: var(--ex-soft); color: var(--ex); }
+.cell.miss { background: var(--miss-soft); color: var(--miss); }
+.cell.up { color: var(--muted); opacity: .5; }
+.cell:hover { outline: 2px solid var(--ol); outline-offset: -2px; }
+
+details.panel summary { cursor: pointer; font-family: var(--f-display); font-size: 1.3rem; letter-spacing: .02em; list-style: none; display: flex; justify-content: space-between; gap: 10px;
+  color: var(--sage); -webkit-text-stroke: 1.3px var(--sage-ink); paint-order: stroke fill; padding-top: .1em; }
+details.panel summary::-webkit-details-marker { display: none; }
+details.panel summary::after { content: "+"; color: var(--ink); -webkit-text-stroke: 0; }
+details.panel[open] summary::after { content: "−"; }
+.setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+form { display: grid; gap: 10px; min-width: 0; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+.row .field { flex: 1 1 130px; }
+input, select, textarea { border: 2px solid var(--line); background: var(--bg); border-radius: 12px; padding: 9px 12px; width: 100%; box-sizing: border-box; }
+input:focus, select:focus, textarea:focus { border-color: var(--ol); }
+textarea { min-height: 110px; resize: vertical; }
+.manage { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; max-height: 260px; overflow-y: auto; }
+.manage li { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.manage li span { min-width: 0; overflow-wrap: anywhere; }
+.x { border: 0; background: none; color: var(--muted); font-size: 0.82rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.x:hover { color: var(--miss); background: var(--miss-soft); }
+.x.confirm { color: #fff; background: var(--miss); }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 12px; font-weight: 600; z-index: 20; max-width: calc(100% - 32px); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+@media (prefers-reduced-motion: no-preference) { .cell, .btn { transition: background-color .12s, transform .12s; } }
+[hidden] { display: none !important; }
+.authcard { max-width: 460px; justify-self: center; width: 100%; text-align: center; justify-items: center; }
+.signedin { font-size: .85rem; color: var(--muted); }
+.linkbtn { background: none; border: 0; padding: 0; margin-left: 8px; color: var(--sage-ink); font-weight: 600; text-decoration: underline; }
+#setupPanel .setup { margin-top: 18px; padding-top: 18px; border-top: 2px dashed var(--line); }
+#setupPanel .setup:first-of-type { border-top: 0; padding-top: 0; }
+@media (max-width: 480px) { .panel { padding: 24px 14px 16px; } #wsPanel { transform: none; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="kicker">Mrs. Miranda’s Class</p>
+    <h1>Turn-In Tracker</h1>
+    <p class="sub" id="todayLine">Who needs study hall today</p>
+    <p class="signedin" id="who" hidden></p>
+    <div class="controls">
+      <div class="label">Study hall at</div>
+      <div class="stepper" role="group" aria-label="Missing assignments that trigger study hall">
+        <button type="button" id="thDown" aria-label="Lower">−</button>
+        <output id="thVal">2</output>
+        <button type="button" id="thUp" aria-label="Raise">+</button>
+      </div>
+      <div class="label">missing</div>
+    </div>
+  </header>
+
+  <section class="panel authcard" id="authPanel">
+    <h2>Teacher sign-in</h2>
+    <p class="hint" id="authMsg">Sign in with your school Google account to see your class.</p>
+    <button type="button" class="btn primary" id="signInBtn">Sign in with Google</button>
+  </section>
+
+  <div id="app" hidden style="display:grid;gap:26px">
+  <div class="banner" id="exampleBanner" hidden>
+    <span>These are <strong>example</strong> students and assignments so you can see how it works.</span>
+    <button type="button" class="btn" id="clearExamples">Remove examples</button>
+  </div>
+
+  <div class="controls" id="periodBar" aria-label="Class period">
+    <div class="chips" id="periodChips"></div>
+  </div>
+
+  <section class="panel" aria-labelledby="wsH" id="wsPanel">
+    <div class="panel-head">
+      <h2 id="wsH">Today's worksheet</h2>
+      <span class="status" id="wsProgress"></span>
+    </div>
+    <div id="wsEmpty" class="hint">Load your worksheet book under “Add or remove students and assignments” below, and the next worksheet will be ready to assign each day.</div>
+    <form id="wsForm" class="row" hidden>
+      <div class="field"><label class="label" for="wsBook">Book</label><select id="wsBook"></select></div>
+      <div class="field" style="flex:3 1 220px"><label class="label" for="wsPick">Worksheet</label><select id="wsPick"></select></div>
+      <div class="field"><label class="label" for="wsDue">Due</label><input id="wsDue" type="date" required></div>
+      <div class="field"><label class="label" for="wsPeriod">Period</label><select id="wsPeriod"></select></div>
+      <div class="field" style="flex:0 0 auto;align-self:end"><button class="btn primary" type="submit">Assign</button></div>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="hallH" id="hallPanel">
+    <div class="panel-head">
+      <h2 id="hallH">Study hall list</h2>
+      <button type="button" class="btn" id="copyBtn">Copy list</button>
+    </div>
+    <ul class="hall" id="hallList"></ul>
+    <p class="status" id="status">Loading your class…</p>
+  </section>
+
+  <section class="panel" aria-labelledby="gridH" id="gridPanel">
+    <div class="panel-head">
+      <h2 id="gridH">Turn-ins</h2>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--in-soft)"></i>✓ Turned in</span>
+        <span><i class="sw" style="background:var(--miss-soft)"></i>Missing</span>
+        <span><i class="sw" style="background:var(--ex-soft)"></i>EX Excused</span>
+        <span><i class="sw"></i>Not due yet</span>
+      </div>
+    </div>
+    <p class="hint">Tap a box to cycle: turned in → excused → not turned in. Work counts as missing once its due date arrives.</p>
+    <div class="gridbox" id="gridBox"><table id="grid"></table></div>
+  </section>
+
+  <details class="panel" id="setupPanel">
+    <summary>Add or remove students and assignments</summary>
+    <div class="setup">
+      <form id="assignForm">
+        <h2>Add an assignment</h2>
+        <div class="field"><label class="label" for="aTitle">Title</label><input id="aTitle" required placeholder="Ch. 5 reading questions"></div>
+        <div class="row">
+          <div class="field"><label class="label" for="aDue">Due</label><input id="aDue" type="date" required></div>
+          <div class="field"><label class="label" for="aPeriod">Period</label><select id="aPeriod"></select></div>
+          <div class="field"><label class="label" for="aKind">Turned in</label>
+            <select id="aKind"><option value="paper">On paper</option><option value="online">Online</option></select></div>
+        </div>
+        <button class="btn primary" type="submit">Add assignment</button>
+      </form>
+      <form id="studentForm">
+        <h2>Add students</h2>
+        <div class="field"><label class="label" for="sNames">Names, one per line</label>
+          <textarea id="sNames" required placeholder="Paste from your roster"></textarea></div>
+        <div class="field"><label class="label" for="sPeriod">Period</label><input id="sPeriod" required placeholder="e.g. 3"></div>
+        <button class="btn primary" type="submit">Add students</button>
+      </form>
+    </div>
+    <div class="setup">
+      <div><h2>Worksheet books</h2><ul class="manage" id="manageB"></ul></div>
+      <form id="bookForm">
+        <h2>Add or replace a book</h2>
+        <div class="field"><label class="label" for="bookName">Book name</label><input id="bookName" required placeholder="Algebra 1"></div>
+        <div class="field"><label class="label" for="bookList">Worksheets in order, one per line</label>
+          <textarea id="bookList" required placeholder="U1-01 Simplifying Expressions&#10;U1-02 The Distributive Property"></textarea></div>
+        <p class="hint">Using an existing book's name replaces that book's list.</p>
+        <button class="btn primary" type="submit">Save book</button>
+      </form>
+    </div>
+    <div class="setup">
+      <div><h2>Assignments</h2><ul class="manage" id="manageA"></ul></div>
+      <div><h2>Students</h2><ul class="manage" id="manageS"></ul></div>
+    </div>
+  </details>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// ================== SETUP ==================
+// Paste these from Firebase: Project settings > General > Your apps > Web app.
+// Use a NEW Firebase project just for this tracker (not the Puzzle Room one).
+const FIREBASE_CONFIG = {
+  apiKey: "PASTE-API-KEY",
+  authDomain: "PASTE-PROJECT-ID.firebaseapp.com",
+  databaseURL: "https://PASTE-PROJECT-ID-default-rtdb.firebaseio.com",
+  projectId: "PASTE-PROJECT-ID",
+};
+// Who may use the tracker is set in the database rules (see database.rules.json), not here.
+// ============================================
+const DEFAULT_BOOKS = {"algebra-1": {"name": "Algebra 1", "items": ["U1-01 Simplifying Expressions", "U1-02 The Distributive Property", "U1-03 Multi-Step Equations", "U1-04 Multi-Step Equations with Variables on Both Sides", "U1-05 Special Case Equations", "U1-06 Applications of Equations", "U1-07 One & Two Step Inequalities", "U1-08 Multi-Step Inequalities", "U1-09 Multi-Step Inequalities with Variables on Both Sides", "U1-10 Applications of Inequalities", "U1-11 Intro to Literal Equations", "U1-12 Literal Equations", "U2-01 Identifying Functions", "U2-02 Representing Functions", "U2-03 Function Notation Equations", "U2-04 Function Notation - Multiple Representations", "U2-05 Discrete vs. Continuous", "U2-06 Domain and Range Discrete", "U2-07 Domain and Range Continuous", "U2-08 Domain and Range Word Problems", "U2-09 Domain and Range Applications", "U2-10 Association vs. Causation", "U3-01 Finding Slope from Ordered Pairs, Tables & Graphs", "U3-02 Finding a Missing X or Y Value - Slope Formula", "U3-03 Function Values and Slope", "U3-04 Interpreting Slope from Real World Situations", "U3-05 Slope-Intercept Form from Graphs", "U3-06 Graphing Linear Equations", "U3-07 X & Y Intercepts", "U3-08 Direct Variation", "U3-09 Writing Equations in Slope-Intercept Form", "U3-10 Interpreting Slope-Intercept Form from Real World", "U4-01 Determining Slope from Linear Equations", "U4-02 Point-Slope Form", "U4-03 Standard Form", "U4-04 Graphing Linear Equations", "U4-05 Linear Equation Word Problems", "U4-06 Intro to Parallel & Perpendicular Lines", "U4-07 Parallel Lines", "U4-08 Perpendicular Lines", "U4-09 Transformations of Linear Functions - Intro", "U4-10 Transformations of Linear Functions - Applications", "U4-11 Intro to Linear Inequalities", "U4-12 Graphing Linear Inequalities", "U4-13 Linear Inequalities from Graphs", "U4-14 Linear Inequality Word Problems", "U4-15 Scatter Plots and Line of Best Fit", "U5-01 Graphing Systems of Equations", "U5-02 Systems of Equations - Substitution", "U5-03 Systems of Equations - Elimination Pt. 1", "U5-04 Systems of Equations - Elimination Pt. 2", "U5-05 Systems of Equations - Best Methods", "U5-06 Writing Systems of Equations", "U5-07 Systems of Equations Word Problems", "U5-08 Graphing Systems of Inequalities", "U5-09 Writing Systems of Inequalities", "U6-01 Product & Power Rules - Exponent Laws", "U6-02 Applying Multiplication Exponent Laws", "U6-03 Quotient Rule - Exponent Laws", "U6-04 Negative & Zero Exponents", "U6-05 Exponent Laws Review", "U6-06 Simplifying Radicals", "U6-07 Rational Exponents", "U6-08 Multiplication & Division with Scientific Notation", "U6-09 Addition & Subtraction with Scientific Notation", "U7-01 Intro to Polynomials", "U7-02 Adding and Subtracting Polynomials", "U7-03 Multiplying Monomials & Polynomials", "U7-04 Multiplying Polynomials", "U7-05 Special Products of Binomials", "U7-06 Polynomials Review", "U8-01 Greatest Common Factor", "U8-02 Factor by Grouping", "U8-03 Zero Product Property", "U8-04 Factoring Trinomials a=1", "U8-05 Factoring Trinomials a Greater Than 1", "U8-06 Factoring Difference of Two Squares", "U8-07 Factoring Perfect Square Trinomials", "U8-08 Factoring Review", "U9-01 Intro to Exponential Functions", "U9-02 Graphs of Exponential Functions", "U9-03 Writing Exponential Functions from Tables", "U9-04 Writing Exponential Functions from Graphs", "U9-05 Writing Exponential Functions - Word Problems", "U9-06 Exponential Growth and Decay", "U9-07 Exponential Functions Review", "U9-08 Exponential Regression", "U10-01 Arithmetic Sequences - Recursive Formula", "U10-02 Arithmetic Sequences - Explicit Formula", "U10-03 Geometric Sequences - Recursive Formula", "U10-04 Geometric Sequences - Explicit Formula", "U10-05 Arithmetic vs. Geometric Sequences", "U11-01 Introduction to Quadratics", "U11-02 Graphing Quadratics", "U11-03 Solutions to Quadratics", "U11-04 Graphs of Quadratics Review", "U11-05 Transformations of Quadratic Functions", "U11-06 Applying Transformations of Quadratic Functions", "U11-07 Vertex Form of Quadratics", "U11-08 Writing Quadratic Equations in Vertex Form", "U11-09 Writing Quadratic Equations in Factored Form", "U11-10 Key Features of Quadratics", "U11-11 Square Roots Method", "U12-01 Solve Quadratics by Factoring", "U12-02 Completing the Square Intro", "U12-03 Completing the Square a=1", "U12-04 Completing the Square a Greater Than 1", "U12-05 The Quadratic Formula", "U12-06 Solving Quadratics Review", "U12-07 Quadratic Applications", "U12-08 Projectile Motion", "U12-09 Quadratic Regression"]}, "pre-algebra": {"name": "Pre-Algebra", "items": ["U1-01 Integer Operations", "U1-02 Adding Decimals", "U1-03 Subtracting Decimals", "U1-04 Adding Positive & Negative Fractions & Mixed Numbers", "U1-05 Subtracting Positive Fractions & Mixed Numbers", "U1-06 Applying Adding & Subtracting Fractions", "U1-07 Multiplying Decimals", "U1-08 Dividing Decimals", "U1-09 Multiplying Fractions & Mixed Numbers", "U1-10 Dividing Fractions & Mixed Numbers", "U1-11 Decimal Operations & Applications", "U1-12 Applying Multiplying & Dividing Fractions & Mixed Numbers", "U1-13 Mixed Operations with Rational Numbers", "U2-01 Estimating Square Roots", "U2-02 Rational vs. Irrational Numbers", "U2-03 Classifying Real Numbers", "U2-04 Scientific Notation", "U2-05 Comparing Real Numbers", "U2-06 Comparing Real Numbers Pt. 2", "U2-07 Ordering Real Numbers", "U2-08 Estimating Real Numbers", "U3-01 Combining Like Terms", "U3-02 The Distributive Property", "U3-03 One-Step Equations", "U3-04 Two-Step Equations", "U3-05 Equations with Combining Like Terms", "U3-06 Multi-Step Equations", "U3-07 Equations with Variables on Both Sides", "U3-08 Equations with Variables on Both Sides & Like Terms", "U3-09 Multi-Step Equations with Variables on Both Sides", "U3-10 Equations with Variables on Both Sides Word Problems", "U3-11 Two-Step Inequalities", "U3-12 Two-Step Inequalities with Rational Numbers", "U3-13 Inequalities with Variables on Both Sides Word Problems", "U4-01 Solving Proportions - Scaling", "U4-02 Solving Proportions - Cross Products", "U4-03 Constant of Proportionality", "U4-04 Proportional vs. Non-Proportional", "U4-05 Direct Variation", "U4-06 Percent Proportion Pt. 1", "U4-07 Percent Proportion Pt. 2", "U4-08 Percent of Change", "U5-01 Identifying Functions", "U5-02 Identifying Functions - Vertical Line Test", "U5-03 Types of Slopes from Graphs", "U5-04 Finding Slope from Graphs", "U5-05 Slope from Proportional Graphs - Unit Rate", "U5-06 The Slope Formula", "U5-07 Slope and Similar Triangles", "U5-08 Slope Review", "U5-09 Identifying Slope & Y-Intercept", "U5-10 Slope-Intercept Form Equations", "U5-11 Slope-Intercept Form from Graphs", "U5-12 Graphing Lines in Slope-Intercept Form", "U5-13 Slope-Intercept Form Tables", "U5-14 Slope-Intercept Form Real World", "U5-15 Multiple Representations of Linear Relationships", "U5-16 Slope-Intercept Form Review", "U5-17 Solutions to Graphed Systems", "U6-01 Scale Drawings", "U6-02 Parallel Lines Cut by a Transversal", "U6-03 Applying Parallel Lines Cut by a Transversal", "U6-04 Interior Angles of Triangles", "U6-05 Exterior Angles of Triangles", "U6-06 Angle Relationships", "U6-07 Similar Triangles", "U6-08 Applying Relationships of Similar Figures", "U7-01 Dilations & Scale Factor", "U7-02 Dilations on the Coordinate Plane", "U7-03 Dilations & Measurement", "U7-04 Translations on the Coordinate Plane", "U7-05 Reflections on the Coordinate Plane", "U7-06 Rotations on the Coordinate Plane", "U7-07 Attributes of Transformations", "U7-08 Identifying Transformations", "U7-09 Transformations Review", "U7-10 Identifying Transformations from Coordinates", "U7-11 Transformations Rules", "U8-01 Modeling the Pythagorean Theorem", "U8-02 The Pythagorean Theorem", "U8-03 Pythagorean Theorem Converse", "U8-04 Applying the Pythagorean Theorem", "U8-05 Distance on the Coordinate Plane", "U8-06 Pythagorean Theorem Review", "U9-01 Circles & Pi", "U9-02 Circumference of Circles", "U9-03 Circumference Applications", "U9-04 Working Backwards with Circumference", "U9-05 Area of Circles", "U9-06 Area of Circle Applications", "U9-07 Area of Quadrilaterals & Triangles", "U9-08 Area of Composite Figures & Nets - Circuit Training", "U9-09 Area of Shaded Regions", "U10-01 Key Features of 3D Shapes", "U10-02 Volume of Cylinders, Cones & Spheres", "U10-03 Applying Volume Formulas", "U10-04 Surface Area of Cylinders & Prisms", "U10-05 Applying Surface Area Formulas", "U10-06 Volume & Surface Area Review", "U11-01 Scatter Plots & Associations", "U11-02 Constructing Scatter Plots", "U11-03 Making Predictions from Scatter Plots", "U11-04 Mean Absolute Deviation", "U11-05 Making Inferences from Random Samples", "U11-06 Comparing Random Samples", "U12-01 Sample Spaces", "U12-02 Simple Probability & Complements", "U12-03 Experimental & Theoretical Probability", "U12-04 Simulations & Predictions", "U12-05 Independent Events", "U12-06 Dependent Events", "U12-07 Qualitative & Quantitative Decision Making", "U13-01 Simple Interest", "U13-02 Compound Interest", "U13-03 Mixed Simple & Compound Interest", "U13-04 Comparing Simple & Compound Interest", "U13-05 How Money Grows with Interest", "U13-06 The Cost of College", "U13-07 Online Calculators", "U13-08 Payment Methods", "U13-09 Financial Responsibility", "U13-10 Simple & Compound Interest Review"]}};
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const S = { students: [], assignments: [], turnins: {}, threshold: 2, period: "All", loaded: 0, books: [] };
+  let db = null, canWrite = true;
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const now = new Date();
+  const TODAY = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const fmt = (iso, opts) => new Date(iso + "T12:00:00").toLocaleDateString(undefined, opts);
+  $("todayLine").textContent = "Who's caught up, who's behind, and who needs study hall on " + fmt(TODAY, { weekday: "long", month: "long", day: "numeric" }) + ".";
+  $("aDue").value = TODAY;
+
+  const byPeriod = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+  const periods = () => [...new Set(S.students.map((s) => s.period))].sort(byPeriod);
+  const appliesTo = (a, st) => a.period === "All" || a.period === st.period;
+  const statusOf = (st, a) => {
+    const v = (S.turnins[st.id] || {})[a.id];
+    if (v === "in" || v === "ex") return v;
+    return a.due <= TODAY ? "miss" : "up";
+  };
+  const missingFor = (st) => S.assignments.filter((a) => appliesTo(a, st) && statusOf(st, a) === "miss");
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2400);
+  }
+  function writeErr(e) {
+    if (e && (e.code === "invalid_argument" || /permission/i.test(String(e.code || e.message)))) { canWrite = false; toast("You can view this tracker but not change it."); }
+    else if (e && e.code === "quota_exceeded") toast("The tracker is full. Remove old assignments to make room.");
+    else toast("That change didn't save. Check your connection and try again.");
+    console.error(e);
+  }
+
+  // ---------- render ----------
+  function render() {
+    const visible = S.students.filter((s) => S.period === "All" || s.period === S.period)
+      .sort((a, b) => byPeriod(a.period, b.period) || a.name.localeCompare(b.name));
+    const cols = S.assignments.filter((a) => S.period === "All" || a.period === "All" || a.period === S.period)
+      .sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title));
+
+    $("thVal").textContent = S.threshold;
+    $("exampleBanner").hidden = !(S.students.some((s) => s.example) || S.assignments.some((a) => a.example));
+
+    // periods
+    const ps = periods();
+    $("periodBar").hidden = ps.length < 2;
+    const chips = $("periodChips"); chips.replaceChildren();
+    ["All", ...ps].forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = p === "All" ? "All periods" : "Period " + p;
+      b.setAttribute("aria-pressed", String(S.period === p));
+      b.onclick = () => { S.period = p; try { localStorage.setItem("period", p); } catch {} render(); };
+      chips.append(b);
+    });
+    const sel = $("aPeriod"); const keep = sel.value;
+    sel.replaceChildren(...["All", ...ps].map((p) => new Option(p === "All" ? "All periods" : "Period " + p, p)));
+    sel.value = ["All", ...ps].includes(keep) ? keep : (S.period !== "All" ? S.period : "All");
+
+    // worksheet book
+    renderBook(ps);
+
+    // study hall
+    const hall = $("hallList"); hall.replaceChildren();
+    const flagged = visible.map((s) => ({ s, m: missingFor(s) })).filter((x) => x.m.length >= S.threshold)
+      .sort((a, b) => b.m.length - a.m.length || a.s.name.localeCompare(b.s.name));
+    flagged.forEach(({ s, m }) => {
+      const li = document.createElement("li");
+      const c = document.createElement("span"); c.className = "count"; c.textContent = m.length;
+      const w = document.createElement("span"); w.className = "who"; w.textContent = s.name;
+      const sm = document.createElement("small"); sm.textContent = "Period " + s.period; w.append(sm);
+      const t = document.createElement("span"); t.className = "what";
+      t.textContent = m.map((a) => a.title).join(" · ");
+      li.append(c, w, t); hall.append(li);
+    });
+    const st = $("status");
+    if (S.loaded < 3) { st.textContent = "Loading your class…"; }
+    else if (!visible.length) { st.innerHTML = ""; const d = document.createElement("div"); d.className = "empty";
+      d.textContent = "No students yet. Open “Add or remove students and assignments” below to paste in your roster."; st.append(d); }
+    else if (!flagged.length) { st.innerHTML = ""; const d = document.createElement("div"); d.className = "allclear";
+      d.textContent = `Nobody has ${S.threshold}+ missing assignments. No one needs study hall today.`; st.append(d); }
+    else st.textContent = `${flagged.length} student${flagged.length === 1 ? "" : "s"} with ${S.threshold} or more missing.`;
+    S.flagged = flagged;
+
+    // grid
+    const table = $("grid"); table.replaceChildren();
+    const thead = table.createTHead(); const hr = thead.insertRow();
+    const th0 = document.createElement("th"); th0.className = "name"; th0.textContent = "Student"; hr.append(th0);
+    const th1 = document.createElement("th"); th1.textContent = "Missing"; hr.append(th1);
+    cols.forEach((a) => {
+      const th = document.createElement("th"); if (a.due === TODAY) th.className = "istoday";
+      const box = document.createElement("div"); box.className = "ahead";
+      const t = document.createElement("span"); t.className = "t"; t.textContent = a.title;
+      const d = document.createElement("span"); d.className = "d";
+      d.textContent = a.due === TODAY ? "Due today" : fmt(a.due, { month: "short", day: "numeric" });
+      const k = document.createElement("span"); k.className = "tag " + a.kind; k.textContent = a.kind === "online" ? "Online" : "Paper";
+      box.append(t, d, k);
+      if (S.period === "All" && a.period !== "All") { const p = document.createElement("span"); p.className = "d"; p.textContent = "P" + a.period; box.append(p); }
+      th.append(box); hr.append(th);
+    });
+    const tb = table.createTBody();
+    visible.forEach((s) => {
+      const tr = tb.insertRow();
+      const n = tr.insertCell(); n.className = "name";
+      const nm = document.createElement("div"); nm.textContent = s.name;
+      const pp = document.createElement("div"); pp.className = "p"; pp.textContent = "Period " + s.period;
+      n.append(nm, pp);
+      const mc = tr.insertCell(); const cnt = missingFor(s).length;
+      mc.className = "miss-n" + (cnt >= S.threshold ? " hot" : ""); mc.textContent = cnt;
+      cols.forEach((a) => {
+        const td = tr.insertCell();
+        if (!appliesTo(a, s)) { td.textContent = ""; return; }
+        const stt = statusOf(s, a);
+        const b = document.createElement("button"); b.type = "button"; b.className = "cell " + stt;
+        b.textContent = { in: "✓", ex: "EX", miss: "✗", up: "·" }[stt];
+        b.setAttribute("aria-label", `${s.name}, ${a.title}: ${{ in: "turned in", ex: "excused", miss: "missing", up: "not due yet" }[stt]}`);
+        b.onclick = () => cycle(s.id, a.id);
+        td.append(b);
+      });
+    });
+
+    // manage lists
+    const ma = $("manageA"); ma.replaceChildren();
+    [...S.assignments].sort((a, b) => b.due.localeCompare(a.due)).forEach((a) =>
+      ma.append(manageRow(`${a.title} — ${fmt(a.due, { month: "short", day: "numeric" })}${a.period === "All" ? "" : " · P" + a.period}`, () => removeAssignment(a.id))));
+    const ms = $("manageS"); ms.replaceChildren();
+    [...S.students].sort((a, b) => byPeriod(a.period, b.period) || a.name.localeCompare(b.name)).forEach((s) =>
+      ms.append(manageRow(`${s.name} · P${s.period}`, () => removeStudent(s.id))));
+  }
+
+  // next worksheet for a book in a period: one past the last worksheet from that book assigned there
+  function nextIndex(bookId, period) {
+    const used = S.assignments.filter((a) => a.book === bookId && typeof a.bookIndex === "number" &&
+      (a.period === period || a.period === "All" || period === "All"));
+    return used.length ? Math.max(...used.map((a) => a.bookIndex)) + 1 : 0;
+  }
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  let wsTouched = false, wsPeriodChoice = null;
+  function renderBook(ps) {
+    const has = S.books.length > 0;
+    $("wsEmpty").hidden = has; $("wsForm").hidden = !has;
+    const mb = $("manageB"); mb.replaceChildren();
+    S.books.forEach((b) => mb.append(manageRow(`${b.name} · ${b.items.length} worksheets`, () => removeBook(b.id))));
+    if (!has) { $("wsProgress").textContent = ""; return; }
+
+    const psel = $("wsPeriod");
+    psel.replaceChildren(...["All", ...ps].map((p) => new Option(p === "All" ? "All periods" : "Period " + p, p)));
+    psel.value = wsPeriodChoice && ["All", ...ps].includes(wsPeriodChoice) ? wsPeriodChoice : S.period;
+    if (!psel.value) psel.value = "All";
+    const period = psel.value;
+
+    const bsel = $("wsBook");
+    bsel.replaceChildren(...S.books.map((b) => new Option(b.name, b.id)));
+    const saved = lsGet("book:" + period);
+    bsel.value = S.books.some((b) => b.id === saved) ? saved : S.books[0].id;
+    const book = S.books.find((b) => b.id === bsel.value);
+
+    const nx = nextIndex(book.id, period);
+    const pick = $("wsPick"); const keep = pick.value;
+    const groups = new Map();
+    book.items.forEach((t, i) => {
+      const unit = (t.match(/^U(\d+)-/) || [])[1];
+      const key = unit ? "Unit " + unit : "Worksheets";
+      if (!groups.has(key)) { const g = document.createElement("optgroup"); g.label = key; groups.set(key, g); }
+      groups.get(key).append(new Option((i === nx ? "Next up: " : "") + t, String(i)));
+    });
+    pick.replaceChildren(...groups.values());
+    pick.value = wsTouched && keep !== "" && book.items[keep] ? keep : String(Math.min(nx, book.items.length - 1));
+    $("wsProgress").textContent = nx >= book.items.length ? `Finished ${book.name}`
+      : nx === 0 ? "Pick where you are in the book; it'll go in order from there" : `${book.name}: worksheet ${nx + 1} of ${book.items.length}`;
+  }
+  $("wsDue").value = TODAY;
+  $("wsPick").addEventListener("change", () => (wsTouched = true));
+  $("wsPeriod").addEventListener("change", (e) => { wsPeriodChoice = e.target.value; wsTouched = false; render(); });
+  $("wsBook").addEventListener("change", (e) => { lsSet("book:" + $("wsPeriod").value, e.target.value); wsTouched = false; render(); });
+  $("wsForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!db) return toast("Changes can't be saved right now.");
+    const book = S.books.find((b) => b.id === $("wsBook").value); if (!book) return;
+    const i = Number($("wsPick").value); const title = book.items[i]; const due = $("wsDue").value;
+    if (!title || !due) return;
+    db.collection("assignments").add({ title, due, period: $("wsPeriod").value, kind: "paper", book: book.id, bookIndex: i })
+      .then(() => { toast("Assigned " + title); wsTouched = false; }, writeErr);
+  });
+  $("bookForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!db) return toast("Changes can't be saved right now.");
+    const name = $("bookName").value.trim();
+    const items = $("bookList").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (!name || !items.length) return;
+    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "book";
+    enqueue("book-" + id, () => db.doc("books/" + id).set({ name, items })).then(() => {
+      toast(`Saved ${name}: ${items.length} worksheets`); $("bookName").value = ""; $("bookList").value = "";
+    });
+  });
+  async function removeBook(id) {
+    try { await db.doc("books/" + id).delete(); toast("Book removed"); } catch (e) { writeErr(e); }
+  }
+
+  function manageRow(text, onRemove) {
+    const li = document.createElement("li");
+    const sp = document.createElement("span"); sp.textContent = text;
+    const b = document.createElement("button"); b.type = "button"; b.className = "x"; b.textContent = "Remove";
+    b.onclick = () => {
+      if (b.classList.contains("confirm")) { onRemove(); return; }
+      b.classList.add("confirm"); b.textContent = "Confirm remove";
+      setTimeout(() => { b.classList.remove("confirm"); b.textContent = "Remove"; }, 3500);
+    };
+    li.append(sp, b); return li;
+  }
+
+  // keep the newest assignments in view
+  function scrollGridEnd() { const g = $("gridBox"); g.scrollLeft = g.scrollWidth; }
+
+  // ---------- writes ----------
+  const queues = {};
+  function enqueue(key, fn) {
+    queues[key] = (queues[key] || Promise.resolve()).then(fn).catch(writeErr);
+    return queues[key];
+  }
+  function cycle(sid, aid) {
+    if (!db || !canWrite) { toast("Changes can't be saved right now."); return; }
+    const cur = { ...(S.turnins[sid] || {}) };
+    const next = cur[aid] === "in" ? "ex" : cur[aid] === "ex" ? null : "in";
+    if (next) cur[aid] = next; else delete cur[aid];
+    S.turnins[sid] = cur; render();
+    enqueue("t-" + sid, () => db.doc("turnins/" + sid).set({ done: cur }));
+  }
+  let thTimer;
+  function setThreshold(n) {
+    S.threshold = Math.max(1, Math.min(20, n)); render();
+    clearTimeout(thTimer);
+    thTimer = setTimeout(() => { thTimer = null; if (db && canWrite) enqueue("settings", () => db.doc("settings/main").set({ threshold: S.threshold })); }, 500);
+  }
+  $("thDown").onclick = () => setThreshold(S.threshold - 1);
+  $("thUp").onclick = () => setThreshold(S.threshold + 1);
+
+  $("assignForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!db) return toast("Changes can't be saved right now.");
+    const title = $("aTitle").value.trim(); const due = $("aDue").value;
+    if (!title || !due) return;
+    const data = { title, due, period: $("aPeriod").value, kind: $("aKind").value };
+    db.collection("assignments").add(data).then(() => { toast("Added " + title); $("aTitle").value = ""; }, writeErr);
+  });
+  $("studentForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!db) return toast("Changes can't be saved right now.");
+    const period = $("sPeriod").value.trim().replace(/^period\s*/i, "");
+    const names = $("sNames").value.split(/\r?\n/).map((n) => n.trim()).filter(Boolean);
+    if (!names.length || !period) return;
+    try {
+      for (const name of names) await db.collection("students").add({ name, period });
+      toast(`Added ${names.length} student${names.length === 1 ? "" : "s"} to period ${period}`);
+      $("sNames").value = "";
+    } catch (err) { writeErr(err); }
+  });
+  async function removeAssignment(id) {
+    try { await db.doc("assignments/" + id).delete(); toast("Assignment removed"); } catch (e) { writeErr(e); }
+  }
+  async function removeStudent(id) {
+    try { await db.doc("students/" + id).delete(); await db.doc("turnins/" + id).delete(); toast("Student removed"); } catch (e) { writeErr(e); }
+  }
+  $("clearExamples").onclick = async () => {
+    if (!db) return;
+    try {
+      for (const s of S.students.filter((x) => x.example)) { await db.doc("students/" + s.id).delete(); await db.doc("turnins/" + s.id).delete(); }
+      for (const a of S.assignments.filter((x) => x.example)) await db.doc("assignments/" + a.id).delete();
+      toast("Examples removed. Add your roster below.");
+      $("setupPanel").open = true;
+    } catch (e) { writeErr(e); }
+  };
+
+  $("copyBtn").onclick = async () => {
+    const list = S.flagged || [];
+    const head = `Study hall — ${fmt(TODAY, { weekday: "short", month: "short", day: "numeric" })}`;
+    const text = list.length
+      ? head + "\n" + list.map(({ s, m }) => `${s.name} (P${s.period}) — ${m.length} missing: ${m.map((a) => a.title).join(", ")}`).join("\n")
+      : head + "\nNo students today.";
+    try { await navigator.clipboard.writeText(text); toast("List copied"); }
+    catch {
+      const ta = document.createElement("textarea"); ta.value = text; document.body.append(ta); ta.select();
+      try { document.execCommand("copy"); toast("List copied"); } catch { toast("Select the text to copy it"); }
+      ta.remove();
+    }
+  };
+
+  // ---------- Firebase connection ----------
+  function makeDb(root) {
+    const ref = (p) => root.child(p);
+    const docSnap = (s) => ({ id: s.key, exists: s.exists(), data: () => s.val() || undefined, metadata: { fromCache: false } });
+    return {
+      doc: (p) => ({
+        set: (d) => ref(p).set(d),
+        delete: () => ref(p).remove(),
+        onSnapshot: (next, err) => { ref(p).on("value", (s) => next(docSnap(s)), err); },
+      }),
+      collection: (p) => ({
+        add: (d) => ref(p).push(d),
+        onSnapshot: (next, err) => {
+          ref(p).on("value", (s) => {
+            const docs = []; s.forEach((c) => { docs.push(docSnap(c)); });
+            next({ docs, metadata: { fromCache: false } });
+          }, err);
+        },
+      }),
+    };
+  }
+  function connect() {
+    return new Promise((resolve) => {
+      if (!window.firebase || FIREBASE_CONFIG.apiKey.startsWith("PASTE")) {
+        $("authMsg").textContent = "This page isn't connected to Firebase yet. Paste your Firebase settings into the SETUP section of index.html.";
+        $("signInBtn").hidden = true; resolve(null); return;
+      }
+      firebase.initializeApp(FIREBASE_CONFIG);
+      const auth = firebase.auth();
+      $("signInBtn").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+        .catch((e) => { $("authMsg").textContent = "Sign-in didn't finish. Try again."; console.error(e); });
+      let started = false;
+      auth.onAuthStateChanged((u) => {
+        if (!u) { $("authPanel").hidden = false; $("app").hidden = true; $("who").hidden = true; if (started) location.reload(); return; }
+        $("authPanel").hidden = true; $("app").hidden = false;
+        const who = $("who"); who.hidden = false; who.textContent = "Signed in as " + (u.email || "you");
+        const out = document.createElement("button"); out.type = "button"; out.className = "linkbtn"; out.textContent = "Sign out";
+        out.onclick = () => auth.signOut(); who.append(out);
+        if (!started) { started = true; resolve(makeDb(firebase.database().ref("tracker"))); }
+      });
+    });
+  }
+  function denied() {
+    firebase.auth().signOut();
+    $("authMsg").textContent = "That account doesn't have access to this tracker. Sign in with your school account.";
+  }
+
+  // ---------- load ----------
+  try { const p = localStorage.getItem("period"); if (p) S.period = p; } catch {}
+  render();
+  const timeout = setTimeout(() => { if (S.loaded < 3) $("status").textContent = "Can't reach your saved class yet. Check your connection."; }, 10000);
+
+  (async () => {
+    db = await connect();
+    if (!db) { clearTimeout(timeout); return; }
+    const seen = new Set(); let scrolled = false;
+    const done = (key, snap) => {
+      if (!snap.metadata.fromCache && !seen.has(key)) { seen.add(key); S.loaded = seen.size; if (S.loaded >= 3) clearTimeout(timeout); }
+      if (S.period !== "All" && S.loaded >= 3 && !periods().includes(S.period)) S.period = "All";
+      render();
+      if (!scrolled && S.loaded >= 3) { scrolled = true; requestAnimationFrame(scrollGridEnd); }
+    };
+    const fail = (e) => { clearTimeout(timeout); console.error(e); if (e && /permission/i.test(String(e.code || e.message))) return denied(); $("status").textContent = "Your class couldn't load. Reload the page to try again."; };
+    db.collection("students").onSnapshot((snap) => {
+      S.students = snap.docs.map((d) => ({ id: d.id, ...d.data(), period: String(d.data().period ?? "") })); done("s", snap);
+    }, fail);
+    db.collection("assignments").onSnapshot((snap) => {
+      S.assignments = snap.docs.map((d) => ({ id: d.id, kind: "paper", period: "All", ...d.data() })); done("a", snap);
+    }, fail);
+    db.collection("turnins").onSnapshot((snap) => {
+      const t = {}; snap.docs.forEach((d) => (t[d.id] = { ...(d.data().done || {}) })); S.turnins = t; done("t", snap);
+    }, fail);
+    db.doc("settings/main").onSnapshot((snap) => {
+      if (snap.exists && typeof snap.data().threshold === "number" && !thTimer) S.threshold = snap.data().threshold;
+      render();
+    }, fail);
+    let seeded = false;
+    db.collection("books").onSnapshot((snap) => {
+      if (!snap.docs.length && !seeded) { seeded = true;
+        Object.entries(DEFAULT_BOOKS).forEach(([id, b]) => db.doc("books/" + id).set(b).catch(writeErr)); }
+      S.books = snap.docs.map((d) => ({ id: d.id, name: String(d.data().name || d.id), items: (d.data().items || []).map(String) }))
+        .filter((b) => b.items.length).sort((a, b) => a.name.localeCompare(b.name));
+      render();
+    }, fail);
+  })();
+})();
+</script>
+</body>
+</html>
