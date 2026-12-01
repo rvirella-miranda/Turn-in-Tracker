@@ -203,6 +203,7 @@ textarea { min-height: 110px; resize: vertical; }
     <h2>Teacher sign-in</h2>
     <p class="hint" id="authMsg">Sign in with your school Google account to see your class.</p>
     <button type="button" class="btn primary" id="signInBtn">Sign in with Google</button>
+    <p class="hint" style="font-size:.75rem">Page version: Nov 30</p>
   </section>
 
   <div id="app" hidden style="display:grid;gap:26px">
@@ -637,8 +638,24 @@ const DEFAULT_BOOKS = {"algebra-1": {"name": "Algebra 1", "items": ["U1-01 Simpl
       }
       firebase.initializeApp(FIREBASE_CONFIG);
       const auth = firebase.auth();
-      $("signInBtn").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
-        .catch((e) => { $("authMsg").textContent = "Sign-in didn't finish. Try again."; console.error(e); });
+      const provider = new firebase.auth.GoogleAuthProvider();
+      const why = {
+        "auth/unauthorized-domain": "Firebase doesn't recognize this site yet. In Firebase, go to Authentication → Settings → Authorized domains and add " + location.hostname + ".",
+        "auth/operation-not-allowed": "Google sign-in is turned off. In Firebase, go to Authentication → Sign-in method, turn on Google, and click Save.",
+        "auth/popup-closed-by-user": "The sign-in window closed before you finished. Click Sign in with Google again.",
+        "auth/cancelled-popup-request": "The sign-in window closed before you finished. Click Sign in with Google again.",
+        "auth/network-request-failed": "Couldn't reach Google. Check your internet connection and try again.",
+        "auth/invalid-api-key": "The Firebase settings in this page don't match your project. Check the SETUP section.",
+      };
+      auth.getRedirectResult().catch((e) => { console.error(e); $("authMsg").textContent = why[e.code] || "Sign-in didn't finish (" + e.code + ")."; });
+      $("signInBtn").onclick = () => {
+        const btn = $("signInBtn"); btn.disabled = true; btn.textContent = "Opening Google…";
+        auth.signInWithPopup(provider).catch((e) => {
+          console.error(e);
+          if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") return auth.signInWithRedirect(provider);
+          $("authMsg").textContent = why[e.code] || "Sign-in didn't finish (" + (e.code || e.message) + "). Send this message to Claude.";
+        }).finally(() => { btn.disabled = false; btn.textContent = "Sign in with Google"; });
+      };
       let started = false;
       auth.onAuthStateChanged((u) => {
         if (!u) { $("authPanel").hidden = false; $("app").hidden = true; $("who").hidden = true; if (started) location.reload(); return; }
