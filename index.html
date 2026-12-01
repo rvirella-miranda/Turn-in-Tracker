@@ -67,6 +67,8 @@ form h2, .setup h2 { font-size: 1.2rem; --hsw: 1.2px; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
 .top .controls { margin-top: 12px; }
 .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); font-weight: 700; }
+.periodbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; justify-content: center;
+  padding: 10px 0; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(4px); }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .chip { border: 2px solid color-mix(in srgb, var(--c-ink) 45%, transparent); background: var(--c-bg); color: var(--c-ink);
   border-radius: 12px; padding: 7px 18px; font-weight: 600; --c-bg: var(--chip1); --c-ink: var(--chip1-ink); }
@@ -209,9 +211,9 @@ textarea { min-height: 110px; resize: vertical; }
     <button type="button" class="btn" id="clearExamples">Remove examples</button>
   </div>
 
-  <div class="controls" id="periodBar" aria-label="Class period">
+  <nav class="periodbar" id="periodBar" aria-label="Class period">
     <div class="chips" id="periodChips"></div>
-  </div>
+  </nav>
 
   <section class="panel" aria-labelledby="wsH" id="wsPanel">
     <div class="panel-head">
@@ -305,10 +307,10 @@ textarea { min-height: 110px; resize: vertical; }
 // Paste these from Firebase: Project settings > General > Your apps > Web app.
 // Use a NEW Firebase project just for this tracker (not the Puzzle Room one).
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBwFlqRwvNlVpUKLbRqLQX8__mP6bJwn8A",
-  authDomain: "turn-in-tracker.firebaseapp.com",
-  databaseURL: "https://turn-in-tracker-default-rtdb.firebaseio.com",
-  projectId: "turn-in-tracker",
+  apiKey: "PASTE-API-KEY",
+  authDomain: "PASTE-PROJECT-ID.firebaseapp.com",
+  databaseURL: "https://PASTE-PROJECT-ID-default-rtdb.firebaseio.com",
+  projectId: "PASTE-PROJECT-ID",
 };
 // Who may use the tracker is set in the database rules (see database.rules.json), not here.
 // ============================================
@@ -353,20 +355,23 @@ const DEFAULT_BOOKS = {"algebra-1": {"name": "Algebra 1", "items": ["U1-01 Simpl
     const visible = S.students.filter((s) => S.period === "All" || s.period === S.period)
       .sort((a, b) => byPeriod(a.period, b.period) || a.name.localeCompare(b.name));
     const cols = S.assignments.filter((a) => S.period === "All" || a.period === "All" || a.period === S.period)
-      .sort((a, b) =>       .sort((a, b) => b.due.localeCompare(a.due) || ((b.bookIndex ?? -1) - (a.bookIndex ?? -1)) || b.title.localeCompare(a.title)); || a.title.localeCompare(b.title));
+      .sort((a, b) => b.due.localeCompare(a.due) || ((b.bookIndex ?? -1) - (a.bookIndex ?? -1)) || b.title.localeCompare(a.title));
 
     $("thVal").textContent = S.threshold;
+    const pl = S.period === "All" ? "All periods" : "Period " + S.period;
+    $("hallH").textContent = "Study hall list · " + pl;
+    $("gridH").textContent = "Turn-ins · " + pl;
     $("exampleBanner").hidden = !(S.students.some((s) => s.example) || S.assignments.some((a) => a.example));
 
     // periods
     const ps = periods();
-    $("periodBar").hidden = ps.length < 2;
+    $("periodBar").hidden = ps.length < 1;
     const chips = $("periodChips"); chips.replaceChildren();
-    ["All", ...ps].forEach((p) => {
+    [...ps, "All"].forEach((p) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "chip"; b.textContent = p === "All" ? "All periods" : "Period " + p;
       b.setAttribute("aria-pressed", String(S.period === p));
-      b.onclick = () => { S.period = p; try { localStorage.setItem("period", p); } catch {} render(); };
+      b.onclick = () => { S.chosePeriod = true; S.period = p; wsPeriodChoice = null; wsTouched = false; try { localStorage.setItem("period", p); } catch {} render(); };
       chips.append(b);
     });
     const sel = $("aPeriod"); const keep = sel.value;
@@ -526,8 +531,8 @@ const DEFAULT_BOOKS = {"algebra-1": {"name": "Algebra 1", "items": ["U1-01 Simpl
     li.append(sp, b); return li;
   }
 
-  // keep the newest assignments in view
-  function scrollGridEnd() { const g = $("gridBox"); g.scrollLeft = g.scrollWidth; }
+  // newest assignments sit next to the names, so start scrolled to the left
+  function scrollGridEnd() { $("gridBox").scrollLeft = 0; }
 
   // ---------- writes ----------
   const queues = {};
@@ -665,7 +670,7 @@ const DEFAULT_BOOKS = {"algebra-1": {"name": "Algebra 1", "items": ["U1-01 Simpl
   };
 
   // ---------- load ----------
-  try { const p = localStorage.getItem("period"); if (p) S.period = p; } catch {}
+  try { const p = localStorage.getItem("period"); if (p) { S.period = p; S.chosePeriod = true; } } catch {}
   render();
   const timeout = setTimeout(() => { if (S.loaded < 3) $("status").textContent = "Can't reach your saved class yet. Check your connection."; }, 10000);
 
@@ -675,7 +680,8 @@ const DEFAULT_BOOKS = {"algebra-1": {"name": "Algebra 1", "items": ["U1-01 Simpl
     const seen = new Set(); let scrolled = false;
     const done = (key, snap) => {
       if (!snap.metadata.fromCache && !seen.has(key)) { seen.add(key); S.loaded = seen.size; if (S.loaded >= 3) clearTimeout(timeout); }
-      if (S.period !== "All" && S.loaded >= 3 && !periods().includes(S.period)) S.period = "All";
+      if (S.loaded >= 3 && periods().length && S.period !== "All" && !periods().includes(S.period)) S.period = periods()[0];
+      if (S.loaded >= 3 && S.period === "All" && !S.chosePeriod && periods().length) S.period = periods()[0];
       render();
       if (!scrolled && S.loaded >= 3) { scrolled = true; requestAnimationFrame(scrollGridEnd); }
     };
