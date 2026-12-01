@@ -353,7 +353,7 @@ const DEFAULT_BOOKS = {"algebra-1": {"name": "Algebra 1", "items": ["U1-01 Simpl
     const visible = S.students.filter((s) => S.period === "All" || s.period === S.period)
       .sort((a, b) => byPeriod(a.period, b.period) || a.name.localeCompare(b.name));
     const cols = S.assignments.filter((a) => S.period === "All" || a.period === "All" || a.period === S.period)
-      .sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title));
+      .sort((a, b) =>       .sort((a, b) => b.due.localeCompare(a.due) || ((b.bookIndex ?? -1) - (a.bookIndex ?? -1)) || b.title.localeCompare(a.title)); || a.title.localeCompare(b.title));
 
     $("thVal").textContent = S.threshold;
     $("exampleBanner").hidden = !(S.students.some((s) => s.example) || S.assignments.some((a) => a.example));
